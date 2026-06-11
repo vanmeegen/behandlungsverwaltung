@@ -131,6 +131,13 @@ bereit für die **schnelle Erfassung mehrerer Behandlungen in Folge**
 erhalten, Datum und BE werden für den nächsten Eintrag
 zurückgesetzt.
 
+**Auto-Pick eindeutiger Auswahlen:** Wenn nach dem Vorauswählen
+eines Kindes nur **genau eine Therapie** für dieses Kind existiert,
+wird sie automatisch ausgewählt — die Therapeutin muss nicht
+zusätzlich aus einem Ein-Eintrag-Dropdown wählen. Existiert
+umgekehrt nur **genau ein Kind** in den Stammdaten, ist dieses
+beim Öffnen der Maske bereits vorausgewählt.
+
 **Behandlungsliste unterhalb der Erfassung:** Sobald Kind und
 Therapie ausgewählt sind, zeigt die Maske unterhalb der
 Erfassungsfelder eine Liste **aller bereits erfassten Behandlungen**
@@ -154,12 +161,20 @@ aktualisieren sich Liste und „noch verfügbar"-Hinweis sofort.
 ### 3.2 Monatsrechnung erstellen
 
 Therapeutin wählt Monat, Kind, Auftraggeber und **Rechnungsdatum**
-(Vorbelegung: heute). Zusätzlich kann sie die **laufende Nummer
-`NNNN` der Rechnungsnummer** prüfen und ggf. anpassen: das
-Eingabefeld ist mit der **nächsten freien `NNNN`** des Jahres
-gemäß §4 vorbelegt; der vorangestellte Teil `RE-YYYY-MM-` wird vom
-System aus Rechnungsjahr und Abrechnungsmonat abgeleitet und ist
-**nicht editierbar**. Das System
+(Vorbelegung: heute). Der **Auftraggeber-Dropdown ist auf die
+Auftraggeber gefiltert, die über eine Therapie mit dem gewählten
+Kind verknüpft sind**; passt nach diesem Filter nur **genau ein
+Auftraggeber**, wird er automatisch ausgewählt. Zusätzlich kann
+sie die **laufende Nummer `NNNN` der Rechnungsnummer** prüfen und
+ggf. anpassen: das Eingabefeld ist ein einfaches Zahlen-Feld
+(`<input type="number">`), mit der **nächsten freien `NNNN`** des
+Jahres gemäß §4 vorbelegt (als reine Zahl, ohne führende Nullen).
+Der vorangestellte Teil `RE-YYYY-MM-` wird vom System aus
+Rechnungsjahr und Abrechnungsmonat abgeleitet, **nicht im
+Eingabefeld editiert** und als Hinweistext unter dem Feld
+(`Helper-Text` „Format: RE-YYYY-MM-…") angezeigt. Nach erfolgreicher
+Erzeugung schlägt das Feld automatisch die **neue nächste freie
+Nummer** (`max + 1`) für die nächste Rechnung vor. Das System
 
 - sammelt alle Behandlungen dieses Kinds für diesen Auftraggeber im Monat,
 - erzeugt **eine Rechnung** mit einer Zeile pro Behandlung. Die
@@ -204,9 +219,13 @@ bleibt dabei unverändert (§4).
 
 ### 3.3 Stundennachweis drucken
 
-Therapeutin wählt Kind, Auftraggeber und Monat. Das System erzeugt ein
-**Blanko-Formular** mit vorausgefülltem Kopf (Kind, Auftraggeber, Monat)
-und einer Tabelle mit leeren Zeilen. Spalten der Tabelle:
+Therapeutin wählt Kind, Auftraggeber und Monat. Der **Auftraggeber-
+Dropdown ist — wie bei der Rechnungserstellung (§3.2) — auf die
+Auftraggeber gefiltert, die über eine Therapie mit dem gewählten
+Kind verknüpft sind**; passt nach diesem Filter nur **genau ein
+Auftraggeber**, wird er automatisch ausgewählt. Das System erzeugt
+ein **Blanko-Formular** mit vorausgefülltem Kopf (Kind, Auftraggeber,
+Monat) und einer Tabelle mit leeren Zeilen. Spalten der Tabelle:
 
 | Datum | BE | Leistung | Unterschrift |
 
@@ -351,7 +370,7 @@ auf, sodass das erzeugte PDF in jedem Viewer gleich aussieht.
 | `rechnungsdatum`    | Text             | Ausstellungsdatum `DD.MM.YYYY`                                                                                                       |
 | `leistungszeitraum` | Text             | z. B. `01.04.2026 – 30.04.2026`                                                                                                      |
 | `einleitungstext`   | Text (multiline) | **Rechnungskopf-Text** aus dem Auftraggeber-Stammdatensatz (§2.2), unverändert übernommen                                            |
-| `kindTitel`         | Text             | `Vorname Nachname · geb. <DD.MM.YYYY> · Aktenzeichen · im <Monat> <Jahr>`                                                            |
+| `kindTitel`         | Text             | `Vorname Nachname · geb. <DD.MM.YYYY> · Aktenzeichen` — nur Kind-bezogene Infos; der Abrechnungsmonat liegt im eigenen Feld `leistungszeitraum` |
 | `gesamtsumme`       | Text             | formatierter Gesamtbetrag, z. B. `189,78 €`                                                                                          |
 | `unterschriftName`  | Text (optional)  | Kindesname im Unterschriftsblock                                                                                                     |
 
@@ -412,6 +431,14 @@ erfolgreichem Upload erscheint eine **deutliche Bestätigungsmeldung**
 („Vorlage hochgeladen") und die neue Vorlage erscheint sofort in der
 Liste. Während des Uploads zeigt der Button einen Lade-Indikator.
 
+**Löschen einer Vorlage:** Jede Listenzeile bietet zusätzlich eine
+Aktion **„Löschen"**. Ein Klick zeigt den Bestätigungsdialog
+„Vorlage wirklich entfernen?" („Ja" / „Abbrechen"); nur nach „Ja"
+wird der Eintrag aus dem `templates/`-Ordner entfernt und
+verschwindet aus der Liste. Wird eine **auftraggeber-spezifische**
+Vorlage gelöscht, greift für diesen Auftraggeber wieder die
+**globale Fallback-Vorlage** (UC-3.10).
+
 **Speicherort der erzeugten PDFs:** Fertig erzeugte Rechnungen werden
 im Verzeichnis `bills/`, Stundennachweise im Verzeichnis `timesheets/`
 **neben der Datenbankdatei** abgelegt (siehe 3.2 und 3.3). So kann die
@@ -427,6 +454,16 @@ USt-Ausweis. Brutto = Netto.
 ## 7. Nicht-funktionale Anforderungen
 
 - **Mobile-first UI**, bedienbar auf dem Handy, als PWA installierbar
+- **Designsprache „bewegtes Lernen"** — die UI folgt einer
+  einheitlichen, ruhig-warmen Designsprache (Farbpalette, Typografie,
+  Abstände, Iconik), die zur Praxis-Marke „bewegtes Lernen" passt.
+  Sie wird in allen Stamm- und Erfassungsmasken konsistent
+  eingehalten.
+- **Versionsanzeige im UI** — beim Hovern (Desktop) bzw. langem
+  Antippen (Mobile) des Logos wird ein Tooltip mit
+  **App-Version**, **Git-SHA des Builds** und **Build-Datum**
+  angezeigt, damit Support-Anfragen und Bug-Reports immer eindeutig
+  einer Version zugeordnet werden können.
 - **Offline-fähig** (lokale Daten, keine Cloud)
 - **Einzelbinary** für Windows / macOS / Linux
 - **Speicherort**: Datenbank sowie die Ordner `templates/` (Vorlagen),
@@ -649,19 +686,25 @@ Testgrundlage (TDD).
   Monat, Then enthält das PDF genau N Tabellenzeilen (eine pro
   Behandlung), leere Pflichtzeilen werden **nicht** erzeugt.
 - **AC-RECH-15** `[e2e]` Given die Therapeutin öffnet den Dialog
-  „Rechnung erzeugen", Then ist das Feld **Rechnungsnummer**
-  zerlegt in einen **fixen Teil `RE-YYYY-MM-`** (read-only,
-  abgeleitet aus Rechnungsjahr und Abrechnungsmonat) und ein
-  **editierbares Eingabefeld für `NNNN`**, das mit der **nächsten
-  freien laufenden Nummer** des Jahres gemäß §4 vorbelegt ist; die
-  Therapeutin kann ausschließlich diese vierstellige Nummer ändern,
-  und nach dem Erzeugen wird die Rechnung mit `RE-YYYY-MM-NNNN`
-  unter Verwendung der bestätigten `NNNN` gespeichert. Eine bereits
-  im selben Jahr vergebene `NNNN` wird mit Fehler abgewiesen.
+  „Rechnung erzeugen", Then ist das Feld **Rechnungsnummer** ein
+  **einfaches Zahlen-Eingabefeld** (`<input type="number">`) für
+  die laufende Nummer `NNNN`, vorbelegt mit der **nächsten freien
+  laufenden Nummer** des Jahres gemäß §4 (als reine Zahl, ohne
+  führende Nullen). Der **fixe Präfix `RE-YYYY-MM-`** wird **nicht
+  im Eingabefeld** dargestellt, sondern als **Hinweistext unter
+  dem Feld** (Helper-Text „Format: RE-YYYY-MM-…"); er ist somit
+  nicht editierbar und wird beim Speichern automatisch
+  vorangestellt. Nach dem Erzeugen wird die Rechnung mit
+  `RE-YYYY-MM-NNNN` unter Verwendung der bestätigten `NNNN`
+  gespeichert; das Feld wird anschließend auf die **neue nächste
+  freie Nummer** (`max + 1`) vorbelegt. Eine bereits im selben
+  Jahr vergebene `NNNN` wird mit Fehler abgewiesen.
 - **AC-RECH-16** `[unit]` Given eine erzeugte Rechnung, Then enthält
-  das AcroForm-Feld `kindTitel` Vorname, Nachname, **Geburtsdatum
-  (`geb. DD.MM.YYYY`)**, Aktenzeichen und den Abrechnungsmonat in
-  dieser Reihenfolge.
+  das AcroForm-Feld `kindTitel` **nur Kind-bezogene Infos** in
+  dieser Reihenfolge: Vorname, Nachname, **Geburtsdatum
+  (`geb. DD.MM.YYYY`)** und Aktenzeichen — **ohne Monats- oder
+  Jahres-Suffix**. Der Abrechnungsmonat steht ausschließlich im
+  separaten AcroForm-Feld `leistungszeitraum`.
 - **AC-RECH-17** `[unit]` Given Auftraggeber A hat den
   Rechnungskopf-Text „Mein Honorar für die Lern-Therapie von …"
   hinterlegt, When eine Rechnung für A erzeugt wird, Then steht
@@ -678,6 +721,16 @@ Testgrundlage (TDD).
   einen Link „Rechnung öffnen"** auf die soeben erzeugte PDF;
   ein Klick öffnet bzw. lädt die Rechnungs-PDF, ohne dass die
   Therapeutin in die Rechnungsübersicht wechseln muss.
+- **AC-RECH-20** `[unit][e2e]` Given die Seite „Rechnung erstellen"
+  und ein gewähltes Kind, Then enthält der **Auftraggeber-Dropdown
+  nur die Auftraggeber, die über eine Therapie mit diesem Kind
+  verknüpft sind**; gibt es nach diesem Filter **genau einen
+  Auftraggeber**, wird er automatisch ausgewählt.
+- **AC-RECH-21** `[e2e]` Given die Therapeutin hat soeben die
+  Rechnung mit `NNNN = 7` erzeugt, Then ist das Eingabefeld für
+  `NNNN` **sofort auf `max + 1`** der bereits vergebenen Nummern
+  des Jahres vorbelegt, sodass die nächste Rechnung ohne erneute
+  Anpassung erzeugt werden kann.
 
 ### Stundennachweis
 
@@ -695,6 +748,11 @@ Testgrundlage (TDD).
   und das Kind „Anna Musterfrau", Then hat die
   Stundennachweis-Datei den Namen `ST-2026-04-0001-Anna_Musterfrau.pdf`
   (Präfix `ST-` statt `RE-`).
+- **AC-STD-05** `[unit][e2e]` Given die Seite „Stundennachweis"
+  und ein gewähltes Kind, Then enthält der **Auftraggeber-Dropdown
+  nur die Auftraggeber, die über eine Therapie mit diesem Kind
+  verknüpft sind**; gibt es nach diesem Filter **genau einen
+  Auftraggeber**, wird er automatisch ausgewählt.
 
 ### PDF-Vorlagen-Verwaltung
 
@@ -721,6 +779,14 @@ Testgrundlage (TDD).
   Klick. Nach erfolgreichem Upload erscheint eine deutliche
   Bestätigungsmeldung „Vorlage hochgeladen" und die Vorlage
   erscheint sofort in der Liste.
+- **AC-TPL-05** `[e2e]` Given die Vorlagen-Liste, Then bietet jede
+  Zeile eine Aktion **„Löschen"**; ein Klick zeigt den
+  Bestätigungsdialog „Vorlage wirklich entfernen?" mit den
+  Optionen „Ja" und „Abbrechen". Nur nach „Ja" wird die Datei
+  aus `~/.behandlungsverwaltung/templates/` entfernt und
+  verschwindet aus der Liste; bei einer auftraggeber-spezifischen
+  Vorlage greift anschließend automatisch wieder die globale
+  Fallback-Vorlage (vgl. UC-3.10).
 
 ### Speicherung
 
@@ -728,6 +794,10 @@ Testgrundlage (TDD).
   `~/.behandlungsverwaltung/app.db`,
   `~/.behandlungsverwaltung/templates/` und
   `~/.behandlungsverwaltung/bills/`, falls nicht vorhanden.
+- **AC-SYS-02** `[e2e]` Given die laufende App, When die Therapeutin
+  mit dem Mauszeiger über das **Logo** in der App-Kopfzeile fährt
+  (bzw. es auf Mobile lange antippt), Then erscheint ein **Tooltip**
+  mit **App-Version**, **Git-SHA des Builds** und **Build-Datum**.
 
 ## 10. End-to-End Use-Case-Szenarien (Gherkin)
 
@@ -826,7 +896,8 @@ Feature: Monatsrechnung als PDF erzeugen
     When ich Monat „April 2026" wähle
     And ich Kind „Anna Musterfrau" wähle
     And ich Auftraggeber „Jugendamt Köln" wähle
-    Then ist das Feld „Rechnungsnummer" mit „RE-2026-04-0001" vorbelegt
+    Then ist das Feld „Rechnungsnummer" mit der nächsten freien laufenden Nummer „1" vorbelegt
+    And der Hinweistext unter dem Feld zeigt das Format „RE-2026-04-…"
     When ich die vorbelegte Rechnungsnummer unverändert lasse
     And ich „Rechnung erzeugen" antippe
     Then sehe ich die Bestätigung „Rechnung erstellt: RE-2026-04-0001"
@@ -841,9 +912,10 @@ Feature: Monatsrechnung als PDF erzeugen
     When ich Monat „April 2026" wähle
     And ich Kind „Anna Musterfrau" wähle
     And ich Auftraggeber „Jugendamt Köln" wähle
-    Then sehe ich vor dem Eingabefeld der laufenden Nummer den fixen Präfix „RE-2026-04-" als read-only
-    And das Eingabefeld für „NNNN" ist mit „0001" vorbelegt
-    When ich „NNNN" auf „0007" ändere
+    Then sehe ich ein einfaches Zahlen-Eingabefeld für die laufende Nummer
+    And der Hinweistext unter dem Feld zeigt das Format „RE-2026-04-…"
+    And das Eingabefeld für „NNNN" ist mit „1" vorbelegt (reine Zahl, ohne führende Nullen)
+    When ich „NNNN" auf „7" ändere
     And ich „Rechnung erzeugen" antippe
     Then sehe ich die Bestätigung „Rechnung erstellt: RE-2026-04-0007"
     And die Datei „RE-2026-04-0007-Anna_Musterfrau.pdf" liegt im Ordner „bills/"
@@ -1214,15 +1286,15 @@ Feature: Eine auftraggeber-spezifische PDF-Vorlage entfernen
 | Use Case | deckt AC                                                                         | ergänzt (neu durch UC spezifiziert)                                                                                                  |
 | -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | UC-3.1   | AC-BEH-01, AC-BEH-03, AC-BEH-05, AC-BEH-08, AC-BEH-09, AC-BEH-10                 | Tätigkeit-Vorbelegung aus Therapie, Schnell-Nacherfassung, Behandlungsliste mit „noch verfügbar"-BE, Sonstiges-Freitext (§2.4, §3.1) |
-| UC-3.2   | AC-RECH-01, AC-RECH-05, AC-RECH-09, AC-RECH-10, AC-RECH-11, AC-RECH-19           | Dateiname-Format `RE-…`, Dialog „Ja/Abbrechen", Korrektur-Flow, Direktlink „Rechnung öffnen" (§3.2, §4)                              |
-| UC-3.3   | AC-STD-01, AC-STD-02, AC-STD-04                                                  | Ablage in `timesheets/` statt `bills/`, Dateiname-Format `ST-…` (§3.3)                                                               |
+| UC-3.2   | AC-RECH-01, AC-RECH-05, AC-RECH-09, AC-RECH-10, AC-RECH-11, AC-RECH-15, AC-RECH-19, AC-RECH-20, AC-RECH-21 | Dateiname-Format `RE-…`, Dialog „Ja/Abbrechen", Korrektur-Flow, Direktlink „Rechnung öffnen", Auftraggeber-Filter + Auto-Pick, NNNN-Auto-Reset (§3.2, §4) |
+| UC-3.3   | AC-STD-01, AC-STD-02, AC-STD-04, AC-STD-05                                       | Ablage in `timesheets/` statt `bills/`, Dateiname-Format `ST-…`, Auftraggeber-Filter + Auto-Pick (§3.3)                              |
 | UC-3.4   | —                                                                                | Filter- und Download-Flow aus §3.4                                                                                                   |
 | UC-3.5   | AC-KIND-01, AC-KIND-02, AC-KIND-03, AC-KIND-04, AC-KIND-05, AC-EZB-01, AC-EZB-02 | Delete-Flow + Referenz-Schutz (Kind mit Therapie), Erziehungsberechtigte-Slots + Bearbeiten + Adress-Fallback                        |
 | UC-3.6   | AC-AG-01, AC-AG-02, AC-AG-06                                                     | Update-Flow (Stundensatz), Delete-Flow + Referenz-Schutz, Gruppentherapie-Stundensätze                                               |
 | UC-3.7   | AC-TH-01, AC-TH-02, AC-TH-04, AC-TH-05, AC-TH-06, AC-BEH-07                      | Update-Flow (BE, Tätigkeit), Delete-Flow + Referenz-Schutz, Startdatum + Validierung, Tabellenanzeige der Therapieliste              |
 | UC-3.8   | AC-RECH-12                                                                       | Bündel-Download pro Auftraggeber/Monat, Versand-Vermerk (§3.8)                                                                       |
 | UC-3.9   | AC-BEH-11                                                                        | Behandlung bearbeiten / löschen (Abbrechen-Pfad inkl.)                                                                               |
-| UC-3.10  | AC-TPL-01 (Gegenstück), AC-TPL-03, AC-TPL-04                                     | Auftraggeber-Vorlage entfernen, Vorlagenliste mit Spalten + Direkt-Upload, Fallback greift wieder                                    |
+| UC-3.10  | AC-TPL-01 (Gegenstück), AC-TPL-03, AC-TPL-04, AC-TPL-05                          | Auftraggeber-Vorlage entfernen, Vorlagenliste mit Spalten + Direkt-Upload + Löschen-Button, Fallback greift wieder                   |
 
 ### CRUD-Entity → E2E Mapping
 
