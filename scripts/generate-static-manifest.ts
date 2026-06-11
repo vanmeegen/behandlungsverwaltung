@@ -51,7 +51,10 @@ files.forEach((file, index) => {
   entries.push(`  [${JSON.stringify(urlPath)}, asPath(${ident})],`);
 });
 
-const helper = `// Bun embeds these imports as runtime path strings, but some of\n// \`@types/bun\`'s module declarations (e.g. HTMLBundle) say otherwise.\n// Coerce to string so the Map<string, string> stays honest.\nconst asPath = (v: unknown): string => v as string;\n`;
+const helper =
+  files.length > 0
+    ? `// Bun embeds these imports as runtime path strings, but some of\n// \`@types/bun\`'s module declarations (e.g. HTMLBundle) say otherwise.\n// Coerce to string so the Map<string, string> stays honest.\nconst asPath = (v: unknown): string => v as string;\n`
+    : '';
 
 const body = imports.join('\n');
 const map = `export const staticFiles = new Map<string, string>([\n${entries.join('\n')}\n]);\n`;
