@@ -3,6 +3,7 @@ import {
   createStundennachweis,
   StundennachweisEntityNotFoundError,
 } from '../../services/stundennachweisService';
+import { StundennachweisVorlageOhneFelderError } from '../../pdf/stundennachweisPdf';
 import { TemplateFileMissingError, TemplateNotFoundError } from '../../services/templateResolver';
 import { builder, resolvePaths } from '../builder';
 import { CreateStundennachweisInputRef, StundennachweisRef } from '../types/stundennachweis';
@@ -29,6 +30,12 @@ builder.mutationField('createStundennachweis', (t) =>
           throw new GraphQLError('Kind oder Auftraggeber nicht gefunden', {
             extensions: { code: 'NOT_FOUND' },
           });
+        }
+        if (err instanceof StundennachweisVorlageOhneFelderError) {
+          throw new GraphQLError(
+            'Die Stundennachweis-Vorlage enthält keine Formularfelder. Bitte die Vorlage mit den Feldern kindName, geburtsdatum, aktenzeichen und bescheidDatum hochladen.',
+            { extensions: { code: 'TEMPLATE_WITHOUT_FIELDS' } },
+          );
         }
         if (err instanceof TemplateNotFoundError) {
           throw new GraphQLError('Keine Stundennachweis-Vorlage hinterlegt.', {

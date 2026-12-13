@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { PDFParse } from 'pdf-parse';
 import {
   renderStundennachweisPdf,
+  StundennachweisVorlageOhneFelderError,
   STUNDENNACHWEIS_FIELDS,
   type StundennachweisPdfInput,
 } from '../../pdf/stundennachweisPdf';
@@ -63,6 +64,13 @@ describe('renderStundennachweisPdf (AC-STD-02)', () => {
     const text = await parsePdfText(await renderStundennachweisPdf(input(template)));
     expect(text).toContain('Musterfrau, Anna');
     expect(text).not.toContain('WJH-4711/2026');
+  });
+
+  it('lehnt eine Vorlage ohne jedes der Formularfelder ab', async () => {
+    const template = await makeStundennachweisTemplate([]);
+    await expect(renderStundennachweisPdf(input(template))).rejects.toBeInstanceOf(
+      StundennachweisVorlageOhneFelderError,
+    );
   });
 
   it('kürzt keine Werte an einer maxLength der Vorlage', async () => {

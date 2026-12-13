@@ -242,7 +242,9 @@ das Formular ab:
 Briefkopf, Einleitungstext und die **leeren Tabellen** (Therapiestunden
 und indirekte Leistungen) sind Bestandteil der Vorlage; die App
 zeichnet selbst keine Tabelle. Fehlt der Vorlage ein Feld, wird es
-übersprungen und der Fall geloggt. Die Vorlage für das Jugendamt
+übersprungen und der Fall geloggt; enthält sie **keines** der vier
+Felder (z. B. weil das Original ohne Formularfelder hochgeladen wurde),
+bricht der Druck mit einer Fehlermeldung auf der Seite ab. Die Vorlage für das Jugendamt
 München lässt sich mit
 `apps/server/scripts/build-stundennachweis-template.ts` aus dem
 Briefpapier-PDF erzeugen.
