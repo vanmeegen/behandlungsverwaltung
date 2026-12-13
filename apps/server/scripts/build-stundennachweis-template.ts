@@ -11,7 +11,7 @@
  *
  * Aufruf:
  *   bun apps/server/scripts/build-stundennachweis-template.ts \
- *     <briefpapier.pdf> <ziel.pdf> [--therapeut "Frau Vorname Nachname"]
+ *     <briefpapier.pdf> <ziel.pdf> [--therapeut "Vorname Nachname"]
  */
 import {
   decodePDFRawStream,
@@ -127,13 +127,13 @@ const FUSSNOTE =
 
 function parseArgs(argv: readonly string[]): { src: string; out: string; therapeut: string } {
   const positional: string[] = [];
-  let therapeut = 'Frau Birgit van Meegen-Friedrich';
+  let therapeut = 'Birgit van Meegen-Friedrich';
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (arg === '--therapeut') {
       const value = argv[++i];
       if (!value) throw new Error('--therapeut braucht einen Wert');
-      therapeut = value;
+      therapeut = value.trim();
     } else {
       positional.push(arg);
     }
@@ -348,7 +348,10 @@ async function main(): Promise<void> {
   addField(STUNDENNACHWEIS_FIELDS.aktenzeichen, x, 220);
   b.y -= lead + 8;
 
-  x = b.text('Für o.g. Kind wurden folgende Therapiestunden durch', LEFT, TEXT_SIZE) + 3;
+  // Das Leerzeichen gehört zum Text (damit es beim Kopieren erhalten
+  // bleibt); vor dem fetten Namen wirkt ein einfacher Wortabstand zu eng,
+  // deshalb kommt etwas Luft dazu.
+  x = b.text('Für o.g. Kind wurden folgende Therapiestunden durch ', LEFT, TEXT_SIZE) + 2.5;
   assertFits(bold, therapeut, TEXT_SIZE, RIGHT - x);
   b.text(therapeut, x, TEXT_SIZE, bold);
   b.y -= lead + 4;
