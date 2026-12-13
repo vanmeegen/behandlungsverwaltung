@@ -13,6 +13,7 @@ interface RowValues {
   form: TherapieInputType['form'];
   kommentar: string | null;
   startdatum: Date;
+  bescheiddatum: Date | null;
   bewilligteBe: number;
   taetigkeit: TherapieInputType['taetigkeit'];
   gruppentherapie: boolean;
@@ -25,6 +26,7 @@ function toRowValues(parsed: TherapieInputType): RowValues {
     form: parsed.form,
     kommentar: parsed.kommentar,
     startdatum: parsed.startdatum,
+    bescheiddatum: parsed.bescheiddatum,
     bewilligteBe: parsed.bewilligteBe,
     taetigkeit: parsed.taetigkeit,
     gruppentherapie: parsed.gruppentherapie,

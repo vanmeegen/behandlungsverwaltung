@@ -42,6 +42,16 @@ Living plan per `AGENTS.md`. Mark completed items with ✅.
 - ⏳ Billing domain model
 - ⏳ PDF / export pipeline (tbd)
 
+## Stundennachweis als Vorlagen-Vordruck (PRD §3.3)
+
+- ✅ Vorlagen-Generator `apps/server/scripts/build-stundennachweis-template.ts`
+  (Briefpapier → Vorlage mit Feldern `kindName`, `geburtsdatum`,
+  `aktenzeichen`, `bescheidDatum`)
+- ✅ Renderer füllt Formularfelder statt eine eigene Tabelle zu zeichnen
+- ✅ `createStundennachweis` ohne Monat/Rechnung, Dateiname `ST-<Kindesname>.pdf`
+- ✅ Therapie: optionales Bescheid-Datum (Migration 0011, GraphQL, Formular)
+- ✅ Stundennachweis-Seite ohne Monat/Jahr, mit Link zum PDF
+
 ## Working rules (from AGENTS.md)
 
 - Red/green TDD, step by step.

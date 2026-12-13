@@ -13,6 +13,10 @@ export const TherapieRef = builder.objectRef<Therapie>('Therapie').implement({
     form: t.field({ type: TherapieFormEnum, resolve: (r) => r.form }),
     kommentar: t.exposeString('kommentar', { nullable: true }),
     startdatum: t.string({ resolve: (r) => r.startdatum.toISOString().slice(0, 10) }),
+    bescheiddatum: t.string({
+      nullable: true,
+      resolve: (r) => r.bescheiddatum?.toISOString().slice(0, 10) ?? null,
+    }),
     bewilligteBe: t.exposeInt('bewilligteBe'),
     taetigkeit: t.field({
       type: TaetigkeitEnum,

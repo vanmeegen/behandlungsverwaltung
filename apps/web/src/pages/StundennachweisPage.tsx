@@ -75,74 +75,17 @@ export const StundennachweisPage = observer(
       await stundennachweisStore.saveDraft();
     };
 
-    // Native <input type="month"> wird von Firefox nicht unterstützt
-    // (kein Picker, nur Textfeld). Stattdessen zwei native MUI-Selects.
-    const currentYear = new Date().getFullYear();
-    const minYear = Math.min(currentYear - 4, draft.year);
-    const maxYear = Math.max(currentYear + 1, draft.year);
-    const yearOptions: number[] = [];
-    for (let y = maxYear; y >= minYear; y--) yearOptions.push(y);
-    const monatNamen = [
-      'Januar',
-      'Februar',
-      'März',
-      'April',
-      'Mai',
-      'Juni',
-      'Juli',
-      'August',
-      'September',
-      'Oktober',
-      'November',
-      'Dezember',
-    ];
-
     return (
       <Box data-testselector="stundennachweis-page">
         <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
           Stundennachweis drucken
         </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Erzeugt den Blanko-Vordruck mit den Stammdaten des Kindes. Die Tabelle wird von Hand
+          ausgefüllt und von den Sorgeberechtigten unterschrieben.
+        </Typography>
         <Box component="form" onSubmit={onSubmit}>
           <Stack spacing={2}>
-            <Stack direction="row" spacing={2}>
-              <TextField
-                select
-                label="Abrechnungsmonat"
-                value={String(draft.month)}
-                onChange={(e): void => draft.setMonth(Number.parseInt(e.target.value, 10))}
-                SelectProps={{
-                  native: true,
-                  inputProps: { 'data-testselector': 'stundennachweis-monat' },
-                }}
-                InputLabelProps={{ shrink: true }}
-                sx={{ flex: 1 }}
-              >
-                {monatNamen.map((name, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    {name}
-                  </option>
-                ))}
-              </TextField>
-              <TextField
-                select
-                label="Jahr"
-                value={String(draft.year)}
-                onChange={(e): void => draft.setYear(Number.parseInt(e.target.value, 10))}
-                SelectProps={{
-                  native: true,
-                  inputProps: { 'data-testselector': 'stundennachweis-jahr' },
-                }}
-                InputLabelProps={{ shrink: true }}
-                sx={{ flex: 1 }}
-              >
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </TextField>
-            </Stack>
-
             <TextField
               select
               label="Kind"
@@ -195,7 +138,15 @@ export const StundennachweisPage = observer(
             data-testselector="stundennachweis-success"
             sx={{ mt: 2 }}
           >
-            Stundennachweis erstellt: {stundennachweisStore.lastCreated.dateiname}
+            {`Stundennachweis erstellt: ${stundennachweisStore.lastCreated.dateiname} — `}
+            <a
+              href={`/timesheets/${stundennachweisStore.lastCreated.dateiname}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testselector="stundennachweis-success-link"
+            >
+              Stundennachweis öffnen
+            </a>
           </Alert>
         )}
 

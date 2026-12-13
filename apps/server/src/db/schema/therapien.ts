@@ -36,6 +36,10 @@ export const therapien = sqliteTable('therapien', {
   startdatum: integer('startdatum', { mode: 'timestamp' })
     .notNull()
     .$defaultFn(() => new Date()),
+  // Datum des Bewilligungsbescheids — erscheint auf dem Stundennachweis
+  // („gemäß dem Bescheid vom …"). Optional: nicht jeder Auftraggeber
+  // arbeitet mit Bescheiden.
+  bescheiddatum: integer('bescheiddatum', { mode: 'timestamp' }),
   bewilligteBe: integer('bewilligte_be').notNull(),
   taetigkeit: text('taetigkeit', { enum: TAETIGKEIT }),
   gruppentherapie: integer('gruppentherapie', { mode: 'boolean' }).notNull().default(false),

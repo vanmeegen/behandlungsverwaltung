@@ -219,23 +219,40 @@ bleibt dabei unverändert (§4).
 
 ### 3.3 Stundennachweis drucken
 
-Therapeutin wählt Kind, Auftraggeber und Monat. Der **Auftraggeber-
-Dropdown ist — wie bei der Rechnungserstellung (§3.2) — auf die
-Auftraggeber gefiltert, die über eine Therapie mit dem gewählten
-Kind verknüpft sind**; passt nach diesem Filter nur **genau ein
-Auftraggeber**, wird er automatisch ausgewählt. Das System erzeugt
-ein **Blanko-Formular** mit vorausgefülltem Kopf (Kind, Auftraggeber,
-Monat) und einer Tabelle mit leeren Zeilen. Spalten der Tabelle:
+Therapeutin wählt Kind und Auftraggeber — **weder Monat noch eine
+bestehende Rechnung sind nötig**, der Vordruck ist jeden Monat
+derselbe. Der **Auftraggeber-Dropdown ist — wie bei der
+Rechnungserstellung (§3.2) — auf die Auftraggeber gefiltert, die über
+eine Therapie mit dem gewählten Kind verknüpft sind**; passt nach
+diesem Filter nur **genau ein Auftraggeber**, wird er automatisch
+ausgewählt.
 
-| Datum | BE | Leistung | Unterschrift |
+Das System füllt die **AcroForm-Textfelder der
+Stundennachweis-Vorlage** mit den gespeicherten Stammdaten und flacht
+das Formular ab:
 
-Die Zeilen werden **vor Ort handschriftlich** ausgefüllt.
-Der Stundennachweis teilt sich die Rechnungsnummer mit der Rechnung
-desselben Abrechnungsmonats. Die Datei wird unter
-`~/.behandlungsverwaltung/timesheets/` als
-`ST-YYYY-MM-NNNN-<Kindesname>.pdf` abgelegt
-(Präfix `ST-` plus Jahr, Monat und laufende Nummer gemäß Abschnitt 4;
-Beispiel: `ST-2026-04-0001-Anna_Musterfrau.pdf`).
+| Feldname        | Inhalt                                                            |
+| --------------- | ----------------------------------------------------------------- |
+| `kindName`      | `Nachname, Vorname` des Kindes                                    |
+| `geburtsdatum`  | Geburtsdatum des Kindes (`TT.MM.JJJJ`)                            |
+| `aktenzeichen`  | Aktenzeichen des Kindes                                           |
+| `bescheidDatum` | Bescheid-Datum der jüngsten Therapie (nach Startdatum) des Kindes |
+|                 | beim gewählten Auftraggeber, die eines hinterlegt hat; sonst leer |
+
+Briefkopf, Einleitungstext und die **leeren Tabellen** (Therapiestunden
+und indirekte Leistungen) sind Bestandteil der Vorlage; die App
+zeichnet selbst keine Tabelle. Fehlt der Vorlage ein Feld, wird es
+übersprungen und der Fall geloggt. Die Vorlage für das Jugendamt
+München lässt sich mit
+`apps/server/scripts/build-stundennachweis-template.ts` aus dem
+Briefpapier-PDF erzeugen.
+
+Die Zeilen werden **vor Ort handschriftlich** ausgefüllt und von den
+Sorgeberechtigten unterschrieben. Die Datei wird unter
+`~/.behandlungsverwaltung/timesheets/` als `ST-<Kindesname>.pdf`
+abgelegt (Beispiel: `ST-Anna_Musterfrau.pdf`); ein erneuter Druck
+überschreibt sie. Nach dem Erzeugen bietet die Seite einen Link zum
+Öffnen des PDFs an.
 Der `<Kindesname>` wird als `Vorname_Nachname` eingesetzt,
 Sonderzeichen werden entfernt.
 
@@ -338,9 +355,9 @@ ist die Nummer **fest** und bleibt unverändert — auch bei einer
 nachträglichen Korrektur (§3.2) bleibt die Rechnungsnummer gleich,
 die PDF-Datei wird neu erzeugt.
 
-Der zugehörige Stundennachweis übernimmt dieselbe Rechnungsnummer
-(Jahr/Monat/laufende Nummer), ersetzt im Dateinamen aber das Präfix
-`RE-` durch `ST-` und ergänzt den Kindesnamen (siehe 3.3).
+Der Stundennachweis trägt **keine** Nummer: er ist ein Blanko-Vordruck
+pro Kind und Auftraggeber mit dem Dateinamen `ST-<Kindesname>.pdf`
+(siehe 3.3).
 
 ## 5. PDF-Vorlagen
 
@@ -362,17 +379,17 @@ auf, sodass das erzeugte PDF in jedem Viewer gleich aussieht.
 
 **Feld-Inventar** (Groß-/Kleinschreibung exakt):
 
-| Feldname            | Typ              | Zweck                                                                                                                                |
-| ------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `empfaengerAdresse` | Text (multiline) | Anschriftsblock; bei Firma mit hinterlegter **Abteilung** (§2.2) wird diese als zweite Zeile direkt unter dem Firmennamen ausgegeben |
-| `rechnungsnummer`   | Text             | `RE-YYYY-MM-NNNN`; klein gesetztes Feld neben „Rechnungsnummer:" in der Vorlage                                                      |
-| `rechnungsnummer2`  | Text (optional)  | `RE-YYYY-MM-NNNN`; großes „Rechnung Nr."-Feld in der Vorlage. Fehlt es, wird es still ignoriert (kompatibel zu älteren Vorlagen)     |
-| `rechnungsdatum`    | Text             | Ausstellungsdatum `DD.MM.YYYY`                                                                                                       |
-| `leistungszeitraum` | Text             | z. B. `01.04.2026 – 30.04.2026`                                                                                                      |
-| `einleitungstext`   | Text (multiline) | **Rechnungskopf-Text** aus dem Auftraggeber-Stammdatensatz (§2.2), unverändert übernommen                                            |
+| Feldname            | Typ              | Zweck                                                                                                                                           |
+| ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `empfaengerAdresse` | Text (multiline) | Anschriftsblock; bei Firma mit hinterlegter **Abteilung** (§2.2) wird diese als zweite Zeile direkt unter dem Firmennamen ausgegeben            |
+| `rechnungsnummer`   | Text             | `RE-YYYY-MM-NNNN`; klein gesetztes Feld neben „Rechnungsnummer:" in der Vorlage                                                                 |
+| `rechnungsnummer2`  | Text (optional)  | `RE-YYYY-MM-NNNN`; großes „Rechnung Nr."-Feld in der Vorlage. Fehlt es, wird es still ignoriert (kompatibel zu älteren Vorlagen)                |
+| `rechnungsdatum`    | Text             | Ausstellungsdatum `DD.MM.YYYY`                                                                                                                  |
+| `leistungszeitraum` | Text             | z. B. `01.04.2026 – 30.04.2026`                                                                                                                 |
+| `einleitungstext`   | Text (multiline) | **Rechnungskopf-Text** aus dem Auftraggeber-Stammdatensatz (§2.2), unverändert übernommen                                                       |
 | `kindTitel`         | Text             | `Vorname Nachname · geb. <DD.MM.YYYY> · Aktenzeichen` — nur Kind-bezogene Infos; der Abrechnungsmonat liegt im eigenen Feld `leistungszeitraum` |
-| `gesamtsumme`       | Text             | formatierter Gesamtbetrag, z. B. `189,78 €`                                                                                          |
-| `unterschriftName`  | Text (optional)  | Kindesname im Unterschriftsblock                                                                                                     |
+| `gesamtsumme`       | Text             | formatierter Gesamtbetrag, z. B. `189,78 €`                                                                                                     |
+| `unterschriftName`  | Text (optional)  | Kindesname im Unterschriftsblock                                                                                                                |
 
 Fehlende optionale Felder werden still ignoriert, sodass die
 Therapeutin die Vorlage iterativ erweitern kann.
@@ -734,20 +751,19 @@ Testgrundlage (TDD).
 
 ### Stundennachweis
 
-- **AC-STD-01** `[e2e]` Given Kind, Auftraggeber, Monat gewählt, When
-  „Stundennachweis drucken" geklickt, Then wird ein PDF mit
-  vorausgefülltem Kopf und leerer Tabelle erzeugt und in
+- **AC-STD-01** `[e2e]` Given Kind und Auftraggeber gewählt (kein
+  Monat, keine Rechnung nötig), When „Stundennachweis drucken"
+  geklickt, Then wird ein PDF mit vorausgefülltem Kopf erzeugt und in
   `~/.behandlungsverwaltung/timesheets/` abgelegt.
 - **AC-STD-02** `[unit]` Given die erzeugte Stundennachweis-PDF, Then
-  besitzt die Tabelle genau die Spalten **Datum · BE · Leistung ·
-  Unterschrift** in dieser Reihenfolge.
+  sind die Vorlagenfelder `kindName`, `geburtsdatum`, `aktenzeichen`
+  und `bescheidDatum` mit den Stammdaten gefüllt und das Formular ist
+  abgeflacht; ohne hinterlegtes Bescheid-Datum bleibt das Feld leer.
 - **AC-STD-03** `[unit]` Given es existiert eine Stundennachweis-
   Vorlage für den gewählten Auftraggeber, Then wird diese verwendet,
   sonst die globale Fallback-Vorlage.
-- **AC-STD-04** `[unit]` Given die Rechnungsnummer `RE-2026-04-0001`
-  und das Kind „Anna Musterfrau", Then hat die
-  Stundennachweis-Datei den Namen `ST-2026-04-0001-Anna_Musterfrau.pdf`
-  (Präfix `ST-` statt `RE-`).
+- **AC-STD-04** `[unit]` Given das Kind „Anna Musterfrau", Then hat
+  die Stundennachweis-Datei den Namen `ST-Anna_Musterfrau.pdf`.
 - **AC-STD-05** `[unit][e2e]` Given die Seite „Stundennachweis"
   und ein gewähltes Kind, Then enthält der **Auftraggeber-Dropdown
   nur die Auftraggeber, die über eine Therapie mit diesem Kind
@@ -942,25 +958,22 @@ Feature: Monatsrechnung als PDF erzeugen
 ```gherkin
 Feature: Blanko-Stundennachweis als PDF erzeugen
   Als Therapeutin
-  möchte ich zu einer Monatsrechnung ein leeres Stundennachweis-Formular erzeugen
-  damit ich es vor Ort handschriftlich ausfüllen und unterzeichnen lassen kann
+  möchte ich für ein Kind einen Stundennachweis-Vordruck erzeugen
+  damit ich ihn vor Ort handschriftlich ausfüllen und unterzeichnen lassen kann
 
   Background:
-    Given ein Kind „Anna Musterfrau" existiert
+    Given ein Kind „Anna Musterfrau" mit Aktenzeichen „WJH-4711/2026" existiert
     And ein Auftraggeber „Jugendamt Köln" existiert
-    And die Rechnung „RE-2026-04-0001" für April 2026 wurde bereits erzeugt
-    And eine globale Stundennachweis-Vorlage ist hochgeladen
+    And eine Therapie für beide mit Bescheid vom 15.01.2026 existiert
+    And eine globale Stundennachweis-Vorlage mit Formularfeldern ist hochgeladen
 
-  Scenario: Stundennachweis für April 2026 erzeugen
+  Scenario: Stundennachweis erzeugen
     Given ich öffne die Seite „Stundennachweis"
     When ich Kind „Anna Musterfrau" wähle
-    And ich Auftraggeber „Jugendamt Köln" wähle
-    And ich Monat „April 2026" wähle
     And ich „Stundennachweis drucken" antippe
-    Then sehe ich die Bestätigung „Stundennachweis erstellt"
-    And die Datei „ST-2026-04-0001-Anna_Musterfrau.pdf" liegt im Ordner „timesheets/"
-    And die Tabelle im PDF hat die Spalten „Datum · BE · Leistung · Unterschrift" in dieser Reihenfolge
-    And die Tabellenzeilen sind leer
+    Then sehe ich die Bestätigung „Stundennachweis erstellt" mit einem Link zum PDF
+    And die Datei „ST-Anna_Musterfrau.pdf" liegt im Ordner „timesheets/"
+    And das PDF enthält „Musterfrau, Anna", „14.03.2018", „WJH-4711/2026" und „15.01.2026"
 ```
 
 ### UC-3.4 Rechnungsübersicht filtern und PDF herunterladen
@@ -1283,18 +1296,18 @@ Feature: Eine auftraggeber-spezifische PDF-Vorlage entfernen
 
 ### Zuordnung UC → Akzeptanzkriterien (Abschnitt 9)
 
-| Use Case | deckt AC                                                                         | ergänzt (neu durch UC spezifiziert)                                                                                                  |
-| -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| UC-3.1   | AC-BEH-01, AC-BEH-03, AC-BEH-05, AC-BEH-08, AC-BEH-09, AC-BEH-10                 | Tätigkeit-Vorbelegung aus Therapie, Schnell-Nacherfassung, Behandlungsliste mit „noch verfügbar"-BE, Sonstiges-Freitext (§2.4, §3.1) |
+| Use Case | deckt AC                                                                                                   | ergänzt (neu durch UC spezifiziert)                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UC-3.1   | AC-BEH-01, AC-BEH-03, AC-BEH-05, AC-BEH-08, AC-BEH-09, AC-BEH-10                                           | Tätigkeit-Vorbelegung aus Therapie, Schnell-Nacherfassung, Behandlungsliste mit „noch verfügbar"-BE, Sonstiges-Freitext (§2.4, §3.1)                      |
 | UC-3.2   | AC-RECH-01, AC-RECH-05, AC-RECH-09, AC-RECH-10, AC-RECH-11, AC-RECH-15, AC-RECH-19, AC-RECH-20, AC-RECH-21 | Dateiname-Format `RE-…`, Dialog „Ja/Abbrechen", Korrektur-Flow, Direktlink „Rechnung öffnen", Auftraggeber-Filter + Auto-Pick, NNNN-Auto-Reset (§3.2, §4) |
-| UC-3.3   | AC-STD-01, AC-STD-02, AC-STD-04, AC-STD-05                                       | Ablage in `timesheets/` statt `bills/`, Dateiname-Format `ST-…`, Auftraggeber-Filter + Auto-Pick (§3.3)                              |
-| UC-3.4   | —                                                                                | Filter- und Download-Flow aus §3.4                                                                                                   |
-| UC-3.5   | AC-KIND-01, AC-KIND-02, AC-KIND-03, AC-KIND-04, AC-KIND-05, AC-EZB-01, AC-EZB-02 | Delete-Flow + Referenz-Schutz (Kind mit Therapie), Erziehungsberechtigte-Slots + Bearbeiten + Adress-Fallback                        |
-| UC-3.6   | AC-AG-01, AC-AG-02, AC-AG-06                                                     | Update-Flow (Stundensatz), Delete-Flow + Referenz-Schutz, Gruppentherapie-Stundensätze                                               |
-| UC-3.7   | AC-TH-01, AC-TH-02, AC-TH-04, AC-TH-05, AC-TH-06, AC-BEH-07                      | Update-Flow (BE, Tätigkeit), Delete-Flow + Referenz-Schutz, Startdatum + Validierung, Tabellenanzeige der Therapieliste              |
-| UC-3.8   | AC-RECH-12                                                                       | Bündel-Download pro Auftraggeber/Monat, Versand-Vermerk (§3.8)                                                                       |
-| UC-3.9   | AC-BEH-11                                                                        | Behandlung bearbeiten / löschen (Abbrechen-Pfad inkl.)                                                                               |
-| UC-3.10  | AC-TPL-01 (Gegenstück), AC-TPL-03, AC-TPL-04, AC-TPL-05                          | Auftraggeber-Vorlage entfernen, Vorlagenliste mit Spalten + Direkt-Upload + Löschen-Button, Fallback greift wieder                   |
+| UC-3.3   | AC-STD-01, AC-STD-02, AC-STD-04, AC-STD-05                                                                 | Ablage in `timesheets/` statt `bills/`, Dateiname-Format `ST-…`, Auftraggeber-Filter + Auto-Pick (§3.3)                                                   |
+| UC-3.4   | —                                                                                                          | Filter- und Download-Flow aus §3.4                                                                                                                        |
+| UC-3.5   | AC-KIND-01, AC-KIND-02, AC-KIND-03, AC-KIND-04, AC-KIND-05, AC-EZB-01, AC-EZB-02                           | Delete-Flow + Referenz-Schutz (Kind mit Therapie), Erziehungsberechtigte-Slots + Bearbeiten + Adress-Fallback                                             |
+| UC-3.6   | AC-AG-01, AC-AG-02, AC-AG-06                                                                               | Update-Flow (Stundensatz), Delete-Flow + Referenz-Schutz, Gruppentherapie-Stundensätze                                                                    |
+| UC-3.7   | AC-TH-01, AC-TH-02, AC-TH-04, AC-TH-05, AC-TH-06, AC-BEH-07                                                | Update-Flow (BE, Tätigkeit), Delete-Flow + Referenz-Schutz, Startdatum + Validierung, Tabellenanzeige der Therapieliste                                   |
+| UC-3.8   | AC-RECH-12                                                                                                 | Bündel-Download pro Auftraggeber/Monat, Versand-Vermerk (§3.8)                                                                                            |
+| UC-3.9   | AC-BEH-11                                                                                                  | Behandlung bearbeiten / löschen (Abbrechen-Pfad inkl.)                                                                                                    |
+| UC-3.10  | AC-TPL-01 (Gegenstück), AC-TPL-03, AC-TPL-04, AC-TPL-05                                                    | Auftraggeber-Vorlage entfernen, Vorlagenliste mit Spalten + Direkt-Upload + Löschen-Button, Fallback greift wieder                                        |
 
 ### CRUD-Entity → E2E Mapping
 

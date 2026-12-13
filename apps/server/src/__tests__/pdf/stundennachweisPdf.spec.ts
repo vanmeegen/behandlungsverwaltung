@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { PDFDocument } from 'pdf-lib';
 import { PDFParse } from 'pdf-parse';
-import { renderStundennachweisPdf } from '../../pdf/stundennachweisPdf';
-
-async function makeBlankA4(): Promise<Uint8Array> {
-  const doc = await PDFDocument.create();
-  doc.addPage([595.28, 841.89]);
-  return doc.save();
-}
+import {
+  renderStundennachweisPdf,
+  STUNDENNACHWEIS_FIELDS,
+  type StundennachweisPdfInput,
+} from '../../pdf/stundennachweisPdf';
+import { makeStundennachweisTemplate } from '../helpers/stundennachweisTemplate';
 
 async function parsePdfText(bytes: Uint8Array): Promise<string> {
   const parser = new PDFParse({ data: bytes });
@@ -15,58 +14,61 @@ async function parsePdfText(bytes: Uint8Array): Promise<string> {
   return r.text;
 }
 
+function input(
+  templateBytes: Uint8Array,
+  overrides: Partial<StundennachweisPdfInput> = {},
+): StundennachweisPdfInput {
+  return {
+    templateBytes,
+    kind: {
+      vorname: 'Anna',
+      nachname: 'Musterfrau',
+      geburtsdatum: new Date('2018-03-14T00:00:00.000Z'),
+      aktenzeichen: 'WJH-4711/2026',
+    },
+    bescheidDatum: new Date('2026-01-15T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+
 describe('renderStundennachweisPdf (AC-STD-02)', () => {
-  it('prefills the header with Kind, Auftraggeber and Monat', async () => {
-    const template = await makeBlankA4();
-    const bytes = await renderStundennachweisPdf({
-      templateBytes: template,
-      nummer: 'RE-2026-04-0001',
-      year: 2026,
-      month: 4,
-      kindDisplayName: 'Anna Musterfrau',
-      auftraggeberDisplayName: 'Jugendamt Köln',
-    });
-    const text = await parsePdfText(bytes);
-    expect(text).toContain('Stundennachweis RE-2026-04-0001');
-    expect(text).toContain('Kind: Anna Musterfrau');
-    expect(text).toContain('Auftraggeber: Jugendamt Köln');
-    expect(text).toContain('Monat: 04/2026');
+  it('füllt die Formularfelder der Vorlage mit den Stammdaten des Kindes', async () => {
+    const template = await makeStundennachweisTemplate();
+    const text = await parsePdfText(await renderStundennachweisPdf(input(template)));
+    expect(text).toContain('Musterfrau, Anna');
+    expect(text).toContain('14.03.2018');
+    expect(text).toContain('WJH-4711/2026');
+    expect(text).toContain('15.01.2026');
   });
 
-  it('emits the table header in order Datum · BE · Leistung · Unterschrift (AC-STD-02)', async () => {
-    const template = await makeBlankA4();
-    const bytes = await renderStundennachweisPdf({
-      templateBytes: template,
-      nummer: 'RE-2026-04-0001',
-      year: 2026,
-      month: 4,
-      kindDisplayName: 'Anna Musterfrau',
-      auftraggeberDisplayName: 'Jugendamt Köln',
-    });
-    const text = await parsePdfText(bytes);
-    const iDatum = text.indexOf('Datum');
-    const iBe = text.indexOf('BE', iDatum);
-    const iLeistung = text.indexOf('Leistung', iBe);
-    const iUnterschrift = text.indexOf('Unterschrift', iLeistung);
-    expect(iDatum).toBeGreaterThanOrEqual(0);
-    expect(iBe).toBeGreaterThan(iDatum);
-    expect(iLeistung).toBeGreaterThan(iBe);
-    expect(iUnterschrift).toBeGreaterThan(iLeistung);
+  it('flacht das Formular ab — das Ergebnis enthält keine Formularfelder mehr', async () => {
+    const template = await makeStundennachweisTemplate();
+    const bytes = await renderStundennachweisPdf(input(template));
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getForm().getFields()).toHaveLength(0);
+    expect(doc.getPageCount()).toBe(1);
   });
 
-  it('body rows are blank (no cell content beyond header)', async () => {
-    const template = await makeBlankA4();
-    const bytes = await renderStundennachweisPdf({
-      templateBytes: template,
-      nummer: 'RE-2026-04-0001',
-      year: 2026,
-      month: 4,
-      kindDisplayName: 'Anna Musterfrau',
-      auftraggeberDisplayName: 'Jugendamt Köln',
-    });
-    const text = await parsePdfText(bytes);
-    // No cell contents ⇒ neither "01.04." nor digit columns should appear beyond what's in header.
-    expect(text).not.toMatch(/01\.04\./);
-    expect(text).not.toMatch(/Leistung:/);
+  it('lässt das Bescheid-Datum leer, wenn keines hinterlegt ist', async () => {
+    const template = await makeStundennachweisTemplate();
+    const text = await parsePdfText(
+      await renderStundennachweisPdf(input(template, { bescheidDatum: null })),
+    );
+    expect(text).toContain('Musterfrau, Anna');
+    expect(text).not.toContain('15.01.2026');
+  });
+
+  it('kommt mit einer Vorlage zurecht, der einzelne Felder fehlen', async () => {
+    const template = await makeStundennachweisTemplate([STUNDENNACHWEIS_FIELDS.kindName]);
+    const text = await parsePdfText(await renderStundennachweisPdf(input(template)));
+    expect(text).toContain('Musterfrau, Anna');
+    expect(text).not.toContain('WJH-4711/2026');
+  });
+
+  it('kürzt keine Werte an einer maxLength der Vorlage', async () => {
+    const doc = await PDFDocument.load(await makeStundennachweisTemplate());
+    doc.getForm().getTextField(STUNDENNACHWEIS_FIELDS.kindName).setMaxLength(5);
+    const text = await parsePdfText(await renderStundennachweisPdf(input(await doc.save())));
+    expect(text).toContain('Musterfrau, Anna');
   });
 });

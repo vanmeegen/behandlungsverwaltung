@@ -165,6 +165,7 @@ export interface SeededTherapie {
   form: SeededTherapieForm;
   kommentar: string | null;
   startdatum: string;
+  bescheiddatum: string | null;
   bewilligteBe: number;
   taetigkeit: SeededTaetigkeit | null;
   gruppentherapie: boolean;
@@ -177,6 +178,7 @@ const THERAPIE_COLUMNS = /* GraphQL */ `
   form
   kommentar
   startdatum
+  bescheiddatum
   bewilligteBe
   taetigkeit
   gruppentherapie
@@ -196,6 +198,7 @@ export interface SeedTherapieInput {
   bewilligteBe: number;
   kommentar?: string | null;
   startdatum?: string;
+  bescheiddatum?: string | null;
   taetigkeit?: SeededTaetigkeit | null;
   gruppentherapie?: boolean;
 }
@@ -208,6 +211,7 @@ export async function seedTherapie(input: SeedTherapieInput): Promise<SeededTher
     bewilligteBe: input.bewilligteBe,
     kommentar: input.kommentar ?? null,
     startdatum: input.startdatum ?? '2026-01-01',
+    bescheiddatum: input.bescheiddatum ?? null,
     taetigkeit: input.taetigkeit ?? null,
     gruppentherapie: input.gruppentherapie ?? false,
   };

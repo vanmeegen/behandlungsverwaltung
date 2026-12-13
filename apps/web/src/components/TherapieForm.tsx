@@ -161,6 +161,16 @@ export const TherapieForm = observer(
           />
 
           <TextField
+            label="Bescheid vom (optional, für den Stundennachweis)"
+            type="date"
+            value={draft.bescheiddatum}
+            onChange={(e): void => draft.setBescheiddatum(e.target.value)}
+            inputProps={{ 'data-testselector': 'therapie-form-bescheiddatum' }}
+            InputLabelProps={{ shrink: true }}
+            {...errorProps(draft.errors, 'bescheiddatum')}
+          />
+
+          <TextField
             label="Bewilligte Behandlungseinheiten"
             type="number"
             value={draft.bewilligteBe === 0 ? '' : draft.bewilligteBe}

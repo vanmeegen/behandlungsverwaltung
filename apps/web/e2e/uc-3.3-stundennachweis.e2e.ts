@@ -5,29 +5,26 @@ import { fileURLToPath } from 'node:url';
 import { PDFParse } from 'pdf-parse';
 import { TIMESHEETS_DIR } from './helpers/paths';
 import {
-  createMonatsrechnungApi,
   resetDb,
   seedAuftraggeber,
-  seedBehandlung,
   seedKind,
   seedTherapie,
   uploadFixtureTemplate,
 } from './helpers/seed';
 import { StundennachweisPage } from './pages/StundennachweisPage';
 
-// A blank A4 PDF works for both template kinds.
+// Leere A4-Seite mit den AcroForm-Feldern kindName, geburtsdatum,
+// aktenzeichen und bescheidDatum.
 const FIXTURE_PATH = resolve(
   fileURLToPath(import.meta.url),
   '..',
   'fixtures',
-  'template-rechnung.pdf',
+  'template-stundennachweis.pdf',
 );
 
-async function seedHappyPath(): Promise<{
-  kindId: string;
-  auftraggeberId: string;
-  rechnungNummer: string;
-}> {
+const DATEINAME = 'ST-Anna_Musterfrau.pdf';
+
+async function seedHappyPath(): Promise<{ kindId: string; auftraggeberId: string }> {
   const kind = await seedKind({
     vorname: 'Anna',
     nachname: 'Musterfrau',
@@ -36,7 +33,7 @@ async function seedHappyPath(): Promise<{
     hausnummer: '12',
     plz: '50667',
     stadt: 'Köln',
-    aktenzeichen: 'K-2026-001',
+    aktenzeichen: 'WJH-4711/2026',
   });
   const ag = await seedAuftraggeber({
     typ: 'firma',
@@ -47,30 +44,20 @@ async function seedHappyPath(): Promise<{
     stadt: 'Köln',
     stundensatzCents: 4500,
   });
-  const therapie = await seedTherapie({
+  await seedTherapie({
     kindId: kind.id,
     auftraggeberId: ag.id,
     form: 'lerntherapie',
     bewilligteBe: 60,
     taetigkeit: 'lerntherapie',
+    bescheiddatum: '2026-01-15',
   });
-  for (const datum of ['2026-04-01', '2026-04-15', '2026-04-29']) {
-    await seedBehandlung({ therapieId: therapie.id, datum, be: 2, taetigkeit: 'lerntherapie' });
-  }
-  const fixtureBase64 = readFileSync(FIXTURE_PATH).toString('base64');
-  await uploadFixtureTemplate({ kind: 'rechnung', auftraggeberId: null, base64: fixtureBase64 });
   await uploadFixtureTemplate({
     kind: 'stundennachweis',
     auftraggeberId: null,
-    base64: fixtureBase64,
+    base64: readFileSync(FIXTURE_PATH).toString('base64'),
   });
-  const rechnung = await createMonatsrechnungApi({
-    year: 2026,
-    month: 4,
-    kindId: kind.id,
-    auftraggeberId: ag.id,
-  });
-  return { kindId: kind.id, auftraggeberId: ag.id, rechnungNummer: rechnung.nummer };
+  return { kindId: kind.id, auftraggeberId: ag.id };
 }
 
 test.describe('UC-3.3 Stundennachweis erstellen', () => {
@@ -78,25 +65,22 @@ test.describe('UC-3.3 Stundennachweis erstellen', () => {
     await resetDb();
   });
 
-  test('erstellen: Stundennachweis-PDF enthält Rechnungsnummer, Kind, Auftraggeber, Tabellen-Header', async ({
+  test('erstellen: Vordruck enthält die Stammdaten des Kindes — ohne Rechnung und ohne Monat', async ({
     page,
   }) => {
-    const { kindId, auftraggeberId, rechnungNummer } = await seedHappyPath();
-    expect(rechnungNummer).toBe('RE-2026-04-0001');
+    const { kindId, auftraggeberId } = await seedHappyPath();
 
     const formPage = new StundennachweisPage(page);
     await formPage.goto();
-    await formPage.setMonat(2026, 4);
     await formPage.chooseKind(kindId);
-    await formPage.chooseAuftraggeber(auftraggeberId);
+    // AC-STD-05: der einzige passende Auftraggeber wird automatisch gewählt.
+    await expect(formPage.auftraggeberSelect).toHaveValue(auftraggeberId);
     await formPage.submitAndWait();
 
-    const expectedDateiname = 'ST-2026-04-0001-Anna_Musterfrau.pdf';
-    await expect(formPage.successToast).toHaveText(
-      `Stundennachweis erstellt: ${expectedDateiname}`,
-    );
+    await expect(formPage.successToast).toBeVisible();
+    await expect(formPage.successLink).toHaveAttribute('href', `/timesheets/${DATEINAME}`);
 
-    const timesheetsPath = join(TIMESHEETS_DIR, expectedDateiname);
+    const timesheetsPath = join(TIMESHEETS_DIR, DATEINAME);
     expect(existsSync(timesheetsPath)).toBe(true);
 
     const text = (
@@ -105,19 +89,9 @@ test.describe('UC-3.3 Stundennachweis erstellen', () => {
       }).getText()) as { text: string }
     ).text;
 
-    // Bestandteile (semantisch, kein Snapshot)
-    expect(text).toContain('Stundennachweis RE-2026-04-0001');
-    expect(text).toContain('Anna Musterfrau');
-    expect(text).toContain('Jugendamt Köln');
-    expect(text).toContain('04/2026');
-    // AC-STD-02: Tabellen-Spaltenreihenfolge Datum · BE · Leistung · Unterschrift
-    const iDatum = text.indexOf('Datum');
-    const iBe = text.indexOf('BE', iDatum);
-    const iLeistung = text.indexOf('Leistung', iBe);
-    const iUnterschrift = text.indexOf('Unterschrift', iLeistung);
-    expect(iDatum).toBeGreaterThanOrEqual(0);
-    expect(iBe).toBeGreaterThan(iDatum);
-    expect(iLeistung).toBeGreaterThan(iBe);
-    expect(iUnterschrift).toBeGreaterThan(iLeistung);
+    expect(text).toContain('Musterfrau, Anna');
+    expect(text).toContain('14.03.2018');
+    expect(text).toContain('WJH-4711/2026');
+    expect(text).toContain('15.01.2026');
   });
 });
