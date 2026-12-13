@@ -4,6 +4,7 @@ import type { GraphQLFetcher } from '../api/graphqlClient';
 export type StundennachweisErrorCode =
   | 'TEMPLATE_NOT_FOUND'
   | 'TEMPLATE_FILE_MISSING'
+  | 'TEMPLATE_WITHOUT_FIELDS'
   | 'VALIDATION_ERROR'
   | 'UNKNOWN';
 
@@ -56,6 +57,9 @@ function parseError(err: unknown): { code: StundennachweisErrorCode; message: st
   const msg = err.message;
   if (msg.includes('Keine Stundennachweis-Vorlage hinterlegt')) {
     return { code: 'TEMPLATE_NOT_FOUND', message: 'Keine Stundennachweis-Vorlage hinterlegt.' };
+  }
+  if (msg.includes('Vorlage enthält keine Formularfelder')) {
+    return { code: 'TEMPLATE_WITHOUT_FIELDS', message: msg };
   }
   if (msg.includes('Vorlagen-Datei fehlt')) {
     return { code: 'TEMPLATE_FILE_MISSING', message: 'Vorlagen-Datei fehlt auf der Festplatte.' };

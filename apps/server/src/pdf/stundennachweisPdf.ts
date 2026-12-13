@@ -27,6 +27,22 @@ export interface StundennachweisPdfInput {
   bescheidDatum: Date | null;
 }
 
+/**
+ * Die Vorlage enthält keines der erwarteten Felder — typischerweise wurde
+ * das Original-PDF ohne Formularfelder hochgeladen. Ohne diesen Fehler käme
+ * die Vorlage unverändert (mit Platzhaltern) als „Stundennachweis" heraus.
+ */
+export class StundennachweisVorlageOhneFelderError extends Error {
+  constructor() {
+    super(
+      `Stundennachweis-Vorlage enthält keines der Formularfelder ${Object.values(
+        STUNDENNACHWEIS_FIELDS,
+      ).join(', ')}`,
+    );
+    this.name = 'StundennachweisVorlageOhneFelderError';
+  }
+}
+
 function setField(form: PDFForm, font: PDFFont, name: string, value: string): void {
   const field = form.getFieldMaybe(name);
   if (!field) {
@@ -57,6 +73,10 @@ export async function renderStundennachweisPdf(
 
   const { kind } = input;
   const form = doc.getForm();
+  const hasAnyField = Object.values(STUNDENNACHWEIS_FIELDS).some(
+    (name) => form.getFieldMaybe(name) !== undefined,
+  );
+  if (!hasAnyField) throw new StundennachweisVorlageOhneFelderError();
   setField(form, font, STUNDENNACHWEIS_FIELDS.kindName, `${kind.nachname}, ${kind.vorname}`);
   setField(form, font, STUNDENNACHWEIS_FIELDS.geburtsdatum, formatDateDe(kind.geburtsdatum));
   setField(form, font, STUNDENNACHWEIS_FIELDS.aktenzeichen, kind.aktenzeichen);

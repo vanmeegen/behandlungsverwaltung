@@ -42,6 +42,18 @@ describe('StundennachweisStore.saveDraft', () => {
     expect(store2.error?.code).toBe('TEMPLATE_FILE_MISSING');
   });
 
+  it('maps the template-without-fields error and keeps the server message', async () => {
+    const message =
+      'Die Stundennachweis-Vorlage enthält keine Formularfelder. Bitte die Vorlage mit den Feldern kindName, geburtsdatum, aktenzeichen und bescheidDatum hochladen.';
+    const store = new StundennachweisStore(
+      vi.fn().mockRejectedValue(new Error(message)) as unknown as GraphQLFetcher,
+    );
+    store.draftStundennachweis.setKindId('10');
+    store.draftStundennachweis.setAuftraggeberId('20');
+    await store.saveDraft();
+    expect(store.error).toEqual({ code: 'TEMPLATE_WITHOUT_FIELDS', message });
+  });
+
   it('refuses saveDraft when required fields are empty', async () => {
     const fetcher = vi.fn();
     const store = new StundennachweisStore(fetcher as unknown as GraphQLFetcher);
