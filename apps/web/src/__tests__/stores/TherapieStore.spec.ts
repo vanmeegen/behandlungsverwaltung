@@ -79,12 +79,21 @@ describe('TherapieStore.saveDraft', () => {
         form: 'lerntherapie',
         kommentar: null,
         startdatum: '2026-01-01',
+        bescheiddatum: null,
         bewilligteBe: 60,
         taetigkeit: 'lerntherapie',
         gruppentherapie: false,
       },
     });
     expect(store.items).toContainEqual(lerntherapie);
+  });
+
+  it('sends an entered Bescheid-Datum as ISO date', async () => {
+    fetcher.mockResolvedValue({ createTherapie: lerntherapie });
+    store.draftTherapie.setBescheiddatum('2026-01-15');
+    await store.saveDraft();
+    const [, variables] = fetcher.mock.calls[0] as [string, { input: { bescheiddatum: string } }];
+    expect(variables.input.bescheiddatum).toBe('2026-01-15');
   });
 
   it('refuses to submit form=sonstiges without kommentar and surfaces error (AC-TH-01)', async () => {

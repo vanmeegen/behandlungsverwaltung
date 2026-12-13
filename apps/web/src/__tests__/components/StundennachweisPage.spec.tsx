@@ -72,10 +72,11 @@ function renderPage(
 }
 
 describe('<StundennachweisPage />', () => {
-  it('renders monat, Kind, Auftraggeber and submit controls', () => {
+  it('renders Kind, Auftraggeber and submit controls — but no Monat/Jahr', () => {
     renderPage(vi.fn() as unknown as GraphQLFetcher);
+    expect(screen.queryByTestId('stundennachweis-monat')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stundennachweis-jahr')).not.toBeInTheDocument();
     for (const id of [
-      'stundennachweis-monat',
       'stundennachweis-kindId',
       'stundennachweis-auftraggeberId',
       'stundennachweis-submit',
@@ -84,21 +85,12 @@ describe('<StundennachweisPage />', () => {
     }
   });
 
-  it('submits createStundennachweis with the chosen year/month/kind/auftraggeber', async () => {
+  it('submits createStundennachweis with the chosen kind/auftraggeber', async () => {
     const fetcher = vi.fn().mockResolvedValue({
-      createStundennachweis: {
-        nummer: 'RE-2026-04-0001',
-        dateiname: 'ST-2026-04-0001-Anna_Musterfrau.pdf',
-      },
+      createStundennachweis: { dateiname: 'ST-Anna_Musterfrau.pdf' },
     });
     renderPage(fetcher as unknown as GraphQLFetcher, { therapien: [annaTherapie] });
 
-    fireEvent.change(screen.getByTestId('stundennachweis-jahr'), {
-      target: { value: '2026' },
-    });
-    fireEvent.change(screen.getByTestId('stundennachweis-monat'), {
-      target: { value: '4' },
-    });
     fireEvent.change(screen.getByTestId('stundennachweis-kindId'), { target: { value: '10' } });
     fireEvent.change(screen.getByTestId('stundennachweis-auftraggeberId'), {
       target: { value: '20' },
@@ -108,34 +100,23 @@ describe('<StundennachweisPage />', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [, variables] = fetcher.mock.calls[0] as [string, Record<string, unknown>];
-    const input = (
-      variables as {
-        input: { year: number; month: number; kindId: string; auftraggeberId: string };
-      }
-    ).input;
-    expect(input).toEqual({ year: 2026, month: 4, kindId: '10', auftraggeberId: '20' });
+    expect(variables).toEqual({ input: { kindId: '10', auftraggeberId: '20' } });
 
     expect(await screen.findByTestId('stundennachweis-success')).toHaveTextContent(
-      'ST-2026-04-0001-Anna_Musterfrau.pdf',
+      'ST-Anna_Musterfrau.pdf',
+    );
+    expect(screen.getByTestId('stundennachweis-success-link')).toHaveAttribute(
+      'href',
+      '/timesheets/ST-Anna_Musterfrau.pdf',
     );
   });
 
-  it('shows the missing-Rechnung error banner when the server rejects', async () => {
+  it('shows the missing-template error banner when the server rejects', async () => {
     const fetcher = vi
       .fn()
-      .mockRejectedValue(
-        new Error(
-          'Für diesen Monat wurde noch keine Rechnung erzeugt. Bitte zuerst die Rechnung anlegen.',
-        ),
-      );
+      .mockRejectedValue(new Error('Keine Stundennachweis-Vorlage hinterlegt.'));
     renderPage(fetcher as unknown as GraphQLFetcher, { therapien: [annaTherapie] });
 
-    fireEvent.change(screen.getByTestId('stundennachweis-jahr'), {
-      target: { value: '2026' },
-    });
-    fireEvent.change(screen.getByTestId('stundennachweis-monat'), {
-      target: { value: '4' },
-    });
     fireEvent.change(screen.getByTestId('stundennachweis-kindId'), { target: { value: '10' } });
     fireEvent.change(screen.getByTestId('stundennachweis-auftraggeberId'), {
       target: { value: '20' },
@@ -143,7 +124,7 @@ describe('<StundennachweisPage />', () => {
     fireEvent.click(screen.getByTestId('stundennachweis-submit'));
 
     expect(await screen.findByTestId('stundennachweis-error')).toHaveTextContent(
-      'Bitte zuerst die Rechnung anlegen',
+      'Keine Stundennachweis-Vorlage hinterlegt',
     );
   });
 });

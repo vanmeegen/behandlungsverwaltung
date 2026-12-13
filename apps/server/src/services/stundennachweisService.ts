@@ -1,100 +1,86 @@
-import { sanitizeKindesname, stundennachweisFileStem } from '@behandlungsverwaltung/shared';
-import { and, eq } from 'drizzle-orm';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { stundennachweisDateiname } from '@behandlungsverwaltung/shared';
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Db } from '../db/client';
-import { auftraggeber as auftraggeberTbl, kinder as kinderTbl, rechnungen } from '../db/schema';
+import { auftraggeber as auftraggeberTbl, kinder as kinderTbl, therapien } from '../db/schema';
 import type { Paths } from '../paths';
 import { renderStundennachweisPdf } from '../pdf/stundennachweisPdf';
 import { resolveTemplate } from './templateResolver';
 
-export class RechnungFuerMonatFehltError extends Error {
-  constructor(year: number, month: number, kindId: number, auftraggeberId: number) {
-    super(
-      `Für Jahr ${year}, Monat ${month}, Kind ${kindId}, Auftraggeber ${auftraggeberId} existiert keine Rechnung`,
-    );
-    this.name = 'RechnungFuerMonatFehltError';
+export class StundennachweisEntityNotFoundError extends Error {
+  constructor(entity: 'Kind' | 'Auftraggeber', id: number) {
+    super(`${entity} ${id} nicht gefunden`);
+    this.name = 'StundennachweisEntityNotFoundError';
   }
 }
 
 export interface CreateStundennachweisInput {
-  year: number;
-  month: number;
   kindId: number;
   auftraggeberId: number;
 }
 
 export interface CreateStundennachweisResult {
-  nummer: string;
   dateiname: string;
 }
 
-function auftraggeberDisplayName(ag: {
-  typ: 'firma' | 'person';
-  firmenname: string | null;
-  vorname: string | null;
-  nachname: string | null;
-}): string {
-  if (ag.typ === 'firma') return ag.firmenname ?? '';
-  return `${ag.vorname ?? ''} ${ag.nachname ?? ''}`.trim();
+// „Gemäß dem Bescheid vom …": Bescheid-Datum der jüngsten Therapie
+// (nach Startdatum) dieses Kindes beim Auftraggeber, die eines hinterlegt hat.
+function findBescheidDatum(db: Db, kindId: number, auftraggeberId: number): Date | null {
+  const [row] = db
+    .select({ bescheiddatum: therapien.bescheiddatum })
+    .from(therapien)
+    .where(
+      and(
+        eq(therapien.kindId, kindId),
+        eq(therapien.auftraggeberId, auftraggeberId),
+        isNotNull(therapien.bescheiddatum),
+      ),
+    )
+    .orderBy(desc(therapien.startdatum), desc(therapien.id))
+    .limit(1)
+    .all();
+  return row?.bescheiddatum ?? null;
 }
 
-// AC-STD-03/04: Stundennachweis inherits the Rechnung's nummer and is written
-// to `paths.timesheetsDir` as `<nummer>-<Vorname>_<Nachname>.pdf`.
+// AC-STD-01..04: Der Stundennachweis ist ein Blanko-Vordruck pro Kind und
+// Auftraggeber. Er braucht weder Monat noch Rechnung: die Vorlage wird mit
+// den Stammdaten des Kindes gefüllt und als `ST-<Vorname>_<Nachname>.pdf`
+// nach `paths.timesheetsDir` geschrieben; die Tabelle füllt die Therapeutin
+// von Hand aus.
 export async function createStundennachweis(
   db: Db,
   paths: Paths,
   input: CreateStundennachweisInput,
 ): Promise<CreateStundennachweisResult> {
-  const [rechnung] = db
-    .select()
-    .from(rechnungen)
-    .where(
-      and(
-        eq(rechnungen.jahr, input.year),
-        eq(rechnungen.monat, input.month),
-        eq(rechnungen.kindId, input.kindId),
-        eq(rechnungen.auftraggeberId, input.auftraggeberId),
-      ),
-    )
-    .all();
-  if (!rechnung) {
-    throw new RechnungFuerMonatFehltError(
-      input.year,
-      input.month,
-      input.kindId,
-      input.auftraggeberId,
-    );
-  }
-
   const [kind] = db.select().from(kinderTbl).where(eq(kinderTbl.id, input.kindId)).all();
-  if (!kind) throw new Error(`Kind ${input.kindId} nicht gefunden`);
+  if (!kind) throw new StundennachweisEntityNotFoundError('Kind', input.kindId);
   const [ag] = db
-    .select()
+    .select({ id: auftraggeberTbl.id })
     .from(auftraggeberTbl)
     .where(eq(auftraggeberTbl.id, input.auftraggeberId))
     .all();
-  if (!ag) throw new Error(`Auftraggeber ${input.auftraggeberId} nicht gefunden`);
+  if (!ag) throw new StundennachweisEntityNotFoundError('Auftraggeber', input.auftraggeberId);
 
   const templatePath = resolveTemplate(db, paths, 'stundennachweis', input.auftraggeberId);
   const templateBytes = new Uint8Array(readFileSync(templatePath));
 
   const pdfBytes = await renderStundennachweisPdf({
     templateBytes,
-    nummer: rechnung.nummer,
-    year: input.year,
-    month: input.month,
-    kindDisplayName: `${kind.vorname} ${kind.nachname}`,
-    auftraggeberDisplayName: auftraggeberDisplayName(ag),
+    kind: {
+      vorname: kind.vorname,
+      nachname: kind.nachname,
+      geburtsdatum: kind.geburtsdatum,
+      aktenzeichen: kind.aktenzeichen,
+    },
+    bescheidDatum: findBescheidDatum(db, input.kindId, input.auftraggeberId),
   });
 
-  // PRD §3.3: Stundennachweis-Dateiname trägt ST- statt RE-,
-  // die Rechnungsnummer selbst bleibt unverändert (§4).
-  const dateiname = `${stundennachweisFileStem(rechnung.nummer)}-${sanitizeKindesname(
-    kind.vorname,
-    kind.nachname,
-  )}.pdf`;
+  const dateiname = stundennachweisDateiname(kind.vorname, kind.nachname);
+  // Der Ordner wird beim Start angelegt, kann aber zur Laufzeit gelöscht
+  // worden sein (z. B. beim Aufräumen von Hand).
+  mkdirSync(paths.timesheetsDir, { recursive: true });
   writeFileSync(join(paths.timesheetsDir, dateiname), pdfBytes);
 
-  return { nummer: rechnung.nummer, dateiname };
+  return { dateiname };
 }

@@ -8,6 +8,7 @@ export const TherapieInputRef = builder.inputType('TherapieInput', {
     form: t.field({ type: TherapieFormEnum, required: true }),
     kommentar: t.string({ required: false }),
     startdatum: t.string({ required: true }),
+    bescheiddatum: t.string({ required: false }),
     bewilligteBe: t.int({ required: true }),
     taetigkeit: t.field({ type: TaetigkeitEnum, required: false }),
     gruppentherapie: t.boolean({ required: false }),

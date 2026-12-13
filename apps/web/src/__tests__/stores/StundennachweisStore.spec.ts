@@ -5,37 +5,17 @@ import { StundennachweisStore } from '../../models/StundennachweisStore';
 describe('StundennachweisStore.saveDraft', () => {
   it('dispatches createStundennachweis and stores the result as lastCreated', async () => {
     const fetcher = vi.fn().mockResolvedValue({
-      createStundennachweis: {
-        nummer: 'RE-2026-04-0001',
-        dateiname: 'ST-2026-04-0001-Anna_Musterfrau.pdf',
-      },
+      createStundennachweis: { dateiname: 'ST-Anna_Musterfrau.pdf' },
     });
     const store = new StundennachweisStore(fetcher as unknown as GraphQLFetcher);
-    store.draftStundennachweis.setYear(2026);
-    store.draftStundennachweis.setMonth(4);
     store.draftStundennachweis.setKindId('10');
     store.draftStundennachweis.setAuftraggeberId('20');
 
     const r = await store.saveDraft();
-    expect(r?.nummer).toBe('RE-2026-04-0001');
-    expect(store.lastCreated?.dateiname).toBe('ST-2026-04-0001-Anna_Musterfrau.pdf');
+    expect(r?.dateiname).toBe('ST-Anna_Musterfrau.pdf');
+    expect(store.lastCreated?.dateiname).toBe('ST-Anna_Musterfrau.pdf');
     expect(store.error).toBeNull();
-  });
-
-  it('maps the missing-Rechnung error from the German message text', async () => {
-    const fetcher = vi
-      .fn()
-      .mockRejectedValue(
-        new Error(
-          'Für diesen Monat wurde noch keine Rechnung erzeugt. Bitte zuerst die Rechnung anlegen.',
-        ),
-      ) as unknown as GraphQLFetcher;
-    const store = new StundennachweisStore(fetcher);
-    store.draftStundennachweis.setKindId('10');
-    store.draftStundennachweis.setAuftraggeberId('20');
-    const r = await store.saveDraft();
-    expect(r).toBeNull();
-    expect(store.error?.code).toBe('RECHNUNG_FEHLT');
+    expect(fetcher.mock.calls[0]?.[1]).toEqual({ input: { kindId: '10', auftraggeberId: '20' } });
   });
 
   it('maps the missing-template errors', async () => {

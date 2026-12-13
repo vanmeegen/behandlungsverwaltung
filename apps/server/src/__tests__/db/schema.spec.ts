@@ -130,6 +130,7 @@ describe('db/schema — therapien (PRD §2.3)', () => {
       [
         'taetigkeit',
         'auftraggeber_id',
+        'bescheiddatum',
         'bewilligte_be',
         'created_at',
         'form',

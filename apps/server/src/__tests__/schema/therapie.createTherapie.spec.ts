@@ -98,6 +98,16 @@ describe('createTherapie mutation (PRD §2.3, AC-TH-01)', () => {
     expect(row.taetigkeit).toBe('lerntherapie');
   });
 
+  it('persists an optional bescheiddatum and defaults it to null', async () => {
+    const withDate = await run(validInput({ bescheiddatum: '2026-01-15' }));
+    expect(withDate.errors).toBeUndefined();
+    const without = await run(validInput());
+    expect(without.errors).toBeUndefined();
+    const rows = ctx.db.select().from(therapien).all();
+    expect(rows[0]?.bescheiddatum?.toISOString()).toMatch(/^2026-01-15/);
+    expect(rows[1]?.bescheiddatum).toBeNull();
+  });
+
   it('rejects form=sonstiges without kommentar with "Kommentar ist Pflicht bei Sonstiges" (AC-TH-01)', async () => {
     const result = await run(validInput({ form: 'sonstiges', kommentar: null }));
     expect(result.errors).toBeDefined();

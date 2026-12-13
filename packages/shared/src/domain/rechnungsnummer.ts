@@ -1,3 +1,4 @@
+import { sanitizeKindesname } from '../format/filename';
 export const RECHNUNGSNUMMER_PREFIX = 'RE-';
 export const STUNDENNACHWEIS_PREFIX = 'ST-';
 
@@ -34,13 +35,13 @@ export function formatRechnungsnummer(year: number, month: number, lfd: number):
   return `${RECHNUNGSNUMMER_PREFIX}${year}-${String(month).padStart(2, '0')}-${String(lfd).padStart(4, '0')}`;
 }
 
-export function stundennachweisFileStem(rechnungsnummer: string): string {
-  if (!rechnungsnummer.startsWith(RECHNUNGSNUMMER_PREFIX)) {
-    throw new Error(
-      `Rechnungsnummer muss mit "${RECHNUNGSNUMMER_PREFIX}" beginnen: ${rechnungsnummer}`,
-    );
-  }
-  return STUNDENNACHWEIS_PREFIX + rechnungsnummer.slice(RECHNUNGSNUMMER_PREFIX.length);
+/**
+ * PRD §3.3 / AC-STD-04: Der Stundennachweis ist ein Blanko-Vordruck ohne
+ * eigene Nummer — der Dateiname trägt nur das `ST-`-Präfix und den
+ * dateisystem-sicheren Kindesnamen.
+ */
+export function stundennachweisDateiname(vorname: string, nachname: string): string {
+  return `${STUNDENNACHWEIS_PREFIX}${sanitizeKindesname(vorname, nachname)}.pdf`;
 }
 
 /**

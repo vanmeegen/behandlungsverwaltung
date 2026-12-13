@@ -4,7 +4,7 @@ import {
   generateRechnungsnummer,
   nextFreeLfdNummer,
   parseRechnungsnummer,
-  stundennachweisFileStem,
+  stundennachweisDateiname,
 } from '../domain/rechnungsnummer';
 
 describe('generateRechnungsnummer (PRD §4, AC-RECH-03, AC-RECH-04)', () => {
@@ -103,12 +103,12 @@ describe('nextFreeLfdNummer (PRD §4, AC-RECH-15)', () => {
   });
 });
 
-describe('stundennachweisFileStem (PRD §3.3)', () => {
-  it('replaces the RE- prefix with ST-', () => {
-    expect(stundennachweisFileStem('RE-2026-04-0001')).toBe('ST-2026-04-0001');
+describe('stundennachweisDateiname (PRD §3.3, AC-STD-04)', () => {
+  it('builds ST-<Vorname>_<Nachname>.pdf', () => {
+    expect(stundennachweisDateiname('Anna', 'Musterfrau')).toBe('ST-Anna_Musterfrau.pdf');
   });
 
-  it('throws on an input without RE- prefix', () => {
-    expect(() => stundennachweisFileStem('2026-04-0001')).toThrow();
+  it('folds umlauts and special characters', () => {
+    expect(stundennachweisDateiname('Björn', 'Über-Meier')).toBe('ST-Bjoern_Ueber_Meier.pdf');
   });
 });

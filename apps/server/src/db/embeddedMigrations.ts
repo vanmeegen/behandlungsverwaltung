@@ -13,6 +13,7 @@ import migration0007Path from '../../drizzle/0007_many_marrow.sql' with { type: 
 import migration0008Path from '../../drizzle/0008_calm_elektra.sql' with { type: 'file' };
 import migration0009Path from '../../drizzle/0009_mushy_professor_monster.sql' with { type: 'file' };
 import migration0010Path from '../../drizzle/0010_sanitize_legacy_taetigkeit.sql' with { type: 'file' };
+import migration0011Path from '../../drizzle/0011_add_therapie_bescheiddatum.sql' with { type: 'file' };
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -45,6 +46,10 @@ const EMBEDDED_MIGRATIONS: readonly EmbeddedMigrationFile[] = [
   {
     relativePath: '0010_sanitize_legacy_taetigkeit.sql',
     embeddedPath: asPath(migration0010Path),
+  },
+  {
+    relativePath: '0011_add_therapie_bescheiddatum.sql',
+    embeddedPath: asPath(migration0011Path),
   },
 ];
 

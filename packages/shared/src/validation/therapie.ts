@@ -32,6 +32,22 @@ const kommentarSchema = z
     return trimmed.length === 0 ? null : trimmed;
   });
 
+// Bescheid-Datum ist optional; leere Eingaben werden zu null.
+const bescheiddatumSchema = z
+  .string()
+  .nullish()
+  .transform((v, ctx) => {
+    if (v === null || v === undefined) return null;
+    const trimmed = v.trim();
+    if (trimmed.length === 0) return null;
+    const date = new Date(trimmed);
+    if (Number.isNaN(date.getTime())) {
+      ctx.addIssue({ code: 'custom', message: 'Bescheid-Datum ist ungültig' });
+      return z.NEVER;
+    }
+    return date;
+  });
+
 export const therapieSchema = z
   .object({
     kindId: idSchema,
@@ -44,6 +60,7 @@ export const therapieSchema = z
       .string({ error: 'Startdatum ist Pflicht' })
       .min(1, 'Startdatum ist Pflicht')
       .pipe(z.coerce.date()),
+    bescheiddatum: bescheiddatumSchema,
     bewilligteBe: z
       .number({ error: 'Bewilligte Behandlungseinheiten müssen > 0 sein' })
       .int('Bewilligte Behandlungseinheiten müssen > 0 sein')

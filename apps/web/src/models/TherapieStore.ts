@@ -15,6 +15,7 @@ export type TherapieFieldErrors = Partial<
     | 'form'
     | 'kommentar'
     | 'startdatum'
+    | 'bescheiddatum'
     | 'bewilligteBe'
     | 'taetigkeit'
     | 'gruppentherapie',
@@ -29,6 +30,7 @@ export interface Therapie {
   form: TherapieFormValue;
   kommentar: string | null;
   startdatum: string;
+  bescheiddatum?: string | null;
   bewilligteBe: number;
   taetigkeit: TaetigkeitValue | null;
   gruppentherapie: boolean;
@@ -43,6 +45,7 @@ export interface TherapieFormInput {
   form: TherapieFormValue;
   kommentar: string | null;
   startdatum: string;
+  bescheiddatum: string | null;
   bewilligteBe: number;
   taetigkeit: TaetigkeitValue | null;
   gruppentherapie: boolean;
@@ -55,6 +58,7 @@ const THERAPIE_COLUMNS = /* GraphQL */ `
   form
   kommentar
   startdatum
+  bescheiddatum
   bewilligteBe
   taetigkeit
   gruppentherapie
@@ -116,6 +120,7 @@ export class TherapieDraft {
   form: TherapieFormValue = 'lerntherapie';
   kommentar = '';
   startdatum = '';
+  bescheiddatum = '';
   bewilligteBe = 0;
   taetigkeit: TaetigkeitValue | '' = '';
   gruppentherapie = false;
@@ -140,6 +145,9 @@ export class TherapieDraft {
   setStartdatum(v: string): void {
     this.startdatum = v;
   }
+  setBescheiddatum(v: string): void {
+    this.bescheiddatum = v;
+  }
   setBewilligteBe(v: number): void {
     this.bewilligteBe = v;
   }
@@ -157,6 +165,7 @@ export class TherapieDraft {
     this.form = t.form;
     this.kommentar = t.kommentar ?? '';
     this.startdatum = t.startdatum ?? '';
+    this.bescheiddatum = t.bescheiddatum ?? '';
     this.bewilligteBe = t.bewilligteBe;
     this.taetigkeit = t.taetigkeit ?? '';
     this.gruppentherapie = t.gruppentherapie;
@@ -170,6 +179,7 @@ export class TherapieDraft {
     this.form = 'lerntherapie';
     this.kommentar = '';
     this.startdatum = '';
+    this.bescheiddatum = '';
     this.bewilligteBe = 0;
     this.taetigkeit = '';
     this.gruppentherapie = false;
@@ -183,6 +193,7 @@ export class TherapieDraft {
       form: this.form,
       kommentar: this.kommentar,
       startdatum: this.startdatum,
+      bescheiddatum: this.bescheiddatum,
       bewilligteBe: this.bewilligteBe,
       taetigkeit: this.taetigkeit === '' ? null : this.taetigkeit,
       gruppentherapie: this.gruppentherapie,
@@ -205,6 +216,7 @@ export class TherapieDraft {
       form: parsed.data.form,
       kommentar: parsed.data.kommentar,
       startdatum: parsed.data.startdatum.toISOString().slice(0, 10),
+      bescheiddatum: parsed.data.bescheiddatum?.toISOString().slice(0, 10) ?? null,
       bewilligteBe: parsed.data.bewilligteBe,
       taetigkeit: parsed.data.taetigkeit,
       gruppentherapie: parsed.data.gruppentherapie,

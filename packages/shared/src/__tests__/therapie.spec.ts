@@ -168,3 +168,29 @@ describe('therapieSchema — startdatum (AC-TH-05)', () => {
     }
   });
 });
+
+describe('therapieSchema — bescheiddatum (optional, Stundennachweis)', () => {
+  it('maps a missing or empty bescheiddatum to null', () => {
+    const missing = therapieSchema.safeParse(baseValid);
+    const empty = therapieSchema.safeParse({ ...baseValid, bescheiddatum: '  ' });
+    expect(missing.success && missing.data.bescheiddatum).toBe(null);
+    expect(empty.success && empty.data.bescheiddatum).toBe(null);
+  });
+
+  it('parses an ISO bescheiddatum into a Date', () => {
+    const result = therapieSchema.safeParse({ ...baseValid, bescheiddatum: '2026-01-15' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.bescheiddatum?.toISOString()).toMatch(/^2026-01-15/);
+    }
+  });
+
+  it('rejects a malformed bescheiddatum', () => {
+    const result = therapieSchema.safeParse({ ...baseValid, bescheiddatum: 'gestern' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path.includes('bescheiddatum'));
+      expect(issue?.message).toBe('Bescheid-Datum ist ungültig');
+    }
+  });
+});
